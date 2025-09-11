@@ -1,0 +1,462 @@
+
+V. 11 Mag 2023
+
+############
+## INDICE ##
+############
+- Generali
+- Leggere la doc
+- Api
+  > /user
+  > /project
+  > /project-manager
+- Activities
+
+
+##############
+## GENERALI ##
+##############
+
+Gli endpoint sono suddivisi in tre:
+
+    /user               -> Dati utente, sessione
+    /project            -> Panoramica su tutti i progetti dell'utente
+    /project-manager    -> Gestione del singolo progetto
+
+Tutti accettano solo dati sottoforma di oggetto JSON e tutti restituiscono
+un oggetto JSON fatto così:
+    {
+        "message": String,
+        "ok": Boolean
+        "data": [ Object... ]
+    }
+"ok" sarà settato a true se l'operazione è andata a buon fine, false altrimenti,
+"data" è un array contenente i dati di risposta oppure vuoto,
+"message" è una stringa che da informazioni human-readable sulla risposta.
+
+I campi della richiesta sono CASE-SENSISTIVE e devono essere tutti specificati
+(salvo alcune eccezioni), altrimenti si otterrà risposta negativa "Invalid field"
+Un operazione va a buon fine se:
+    STATUS CODE = 200
+    ok = true
+Ogni altro caso è da considerarsi un fallimento
+
+######################
+### LEGGERE LA DOC ###
+######################
+La descrizione degli endpoint segue questa sintassi:
+> `/endpoint`
+    * `method`  [ `pre-requisiti` ]
+                {   // (FORMATO RICHIESTE) 
+                    `campo richiesta obbligatorio`: `tipo`
+                    ?`campo richiesta facoltativo`: `tipo`
+                }
+                =>
+                (`cardinalità`) [{   // (FORMATO OGGETTI data)
+                    `campo`: `tipo`
+                }] 
+                `note`
+
+La notazione :val nella dichiarazione dell'endopoint specifica un parametro
+url, in questo API tutti i parametri url sono numerici
+
+###########
+### API ###
+###########
+
+/user/register
+/user/login
+/user/logout
+/user/profile
+
+/project/list
+/project/create
+
+/project-manager/:project_ID
+/project-manager/:project_ID/task
+/project-manager/:project_ID/task/:task_ID
+/project-manager/:project_ID/task/:task_ID/todo
+/project-manager/:project_ID/task/:task_ID/todo/:todo_ID
+
++-------+
+| /user |
++-------+
+
+> /user/register
+    * POST  {
+                "name":     String
+                "surname":  String
+                "email":    String
+                "password": String
+            }
+            =>
+            []
+            Se la coppia email-password esiste gia, fallisce
+
+> /user/login
+    * POST  [ Utente non loggato ]
+            {
+                "email": String
+                "password": String
+            }
+            =>
+            []
+
+> /user/logout
+    * POST  [ Utente loggato ]
+            Non serve inviare dati
+
+> /user/profile
+    * GET   [ Utente loggato ]
+            =>
+            (1)[{
+                "name":     String
+                "surname":  String
+                "email":    String
+                "pending_todos": Integer
+            }]
+            pending_todos contiene il numero di TODO assegnati all'utente che
+            non sono ancora stati completati
+    
+    * POST  [ Utente loggato ]
+            {
+                ?"name":     String
+                ?"surname":  String
+                ?"password":    String
+            }
+            => []
+            Modifica uno o più dati dell'utente attivo
+    
+    * DELETE[ Utente loggato ]
+            Non serveono dati
+            Cancella l'utente e rimuove tutti i suoi riferimenti dal database
+
+
++----------+
+| /project |
++----------+
+
+> /project/list
+    * GET   [ Utente loggato ]
+            => (0..n)[{
+                    ID:             Integer,
+                    name:           String,
+                    description:    String,
+                    creation_date:  String,
+                    color:          String,
+                    total_todos:    Integer,
+                    completed_todos:Integer,
+                }...]
+            Risponde con informazioni generali su tutti i progetti di cui l'utente fa parte,
+            totoal_todos contiene il numero di todo all'interno del progetto,
+            completed_todos indica il numero todo completati
+
+> /project/create
+    * POST  [ Utente loggato ]
+                {
+                    name:           String,
+                    description:    String,
+                    color:          String
+                }
+            =>
+            (1)[{
+                    ID:             Integer,
+                    name:           String,
+                    description:    String,
+                    creation_date:  String,
+                    color:          String,
+                }]
+            Crea un progetto, il progetto puo avere campi coincidenti con quelli di altri
+            progetti esistenti, verrà comunque creato senza influenzare gli altri
+
++------------------+
+| /project-manager |
++------------------+
+
+> /project-manager/:project_ID
+    * GET   [ Utente loggato, l'utente deve appartenere al progetto con ID = project_ID ]
+            => (1){
+                ID:             Integer
+                name:           String
+                description:    String
+                color:          String
+                users: [(1..n){
+                    email:      String
+                    name:       String
+                    surname:    String
+                }...]
+                tasks: [(0..n){
+                    ID:             Integer
+                    name:           String
+                    description:    String
+                    creation_date:  String
+                    todos: [(0..n){
+                        ID:                 Integer
+                        name:               String
+                        description:        String
+                        creation_date:      String
+                        expiration_date:    String | Null
+                        completed:          Integer
+                        assigned_to: [(0..n) email ]
+                    }...]
+                }...],
+                activities: [ (0..5) Activity ]
+                roles:{(1...n) email:ruolo}
+            }
+            Contiene informazio generali sul progetto richiesto, sui suoi utenti, task e attività recenti.
+    
+    * POST  [ Utente loggato, deve appartenere al progetto ]
+            {
+                ?name:           String
+                ?description:    String
+                ?color:          String
+                ?add_user:       [ (1..n) email: String ]
+                ?remove_user:    [ (1..n) email: String ]
+                ?update_role     {(1..n) email: role }
+            }
+            =>
+            []
+            Modifica informazioni sul progetto e/o aggiunge/rimuove utenti dal progetto,
+            gli utenti sono specificati dalle email. Se un utente non puo essere rimosso
+            o aggiunto, l'operazione fallisce ritornando l'array di email non valide
+    
+    * DELETE    [ Utente loggato, deve appartenere al progetto ]
+            Cancella il progetto
+
+> /project-manager/:project_ID/task
+    * PUT   [ Utente loggato, deve appartenere al progetto ]
+            {
+                name:       String
+                description:String
+            }
+            =>
+            (1)[{
+                ID:             Integer
+                name:           String
+                description:    String
+                creation_date:  String
+            }]
+            Crea un nuovo task
+
+> /project-manager/:project_ID/task/:task_ID
+    * POST  [ Utente loggato, deve appartenere al progetto, task_ID appartenente al progetto ]
+            {
+                name:       String
+                description:String
+            }
+            => []
+            Modifica i dati del task richiesto
+    
+    * DELETE [ Utente loggato, deve appartenere al progetto, task_ID appartenente al progetto ]
+            Cancella task e todo associati
+
+> /project-manager/:project_ID/task/:task_ID/todo
+    * PUT [ Utente loggato, deve appartenere al progetto, task_ID appartenente al progetto ]
+            {
+                name:               String,
+                description:        String,
+                ?expiration_date:    String,
+                ?assigned_to:    [ (0..n) email: String ]
+            }
+            =>
+            (1)[{
+                ID:                 Integer
+                name:               String,
+                description:        String,
+                expiration_date:    String | Null,
+                assigned_to:    [ (0..n) email: String ]
+            }]
+            Crea un nuovo todo appartenente al task richiesto, expiration_date non è specificata
+            rimane nulla, non vengono fatti controlli sulla data, assigned_to contiene email non
+            valide l'operazione fallisce ritornando l'array di email non valide.
+
+> /project-manager/:project_ID/task/:task_ID/todo/:todo_ID
+    * POST  [ Utente loggato, deve appartenere al progetto, task_ID appartenente al progetto, todo_ID appartenente al task ]
+            {
+                ?name:               String,
+                ?description:        String,
+                ?expiration_date:    String,
+                ?completed:          Integer
+                ?assign_user:    [ (0..n) email: String ]
+                ?unassign_user:    [ (0..n) email: String ]
+            }
+            =>
+            []
+            Modifica un todo e/o assegna / disassegna utenti al todo, gli utenti devono
+            appartenere al progetto, altrimenti ritorna l'array di utenti non validi
+
+    * DELETE [ Utente loggato, deve appartenere al progetto, task_ID appartenente al progetto, todo_ID appartenente al task ]
+            Cancella todo
+
+################
+## ACTIVITIES ##
+################
+
+Le attività sono trasmesse sottoforma di oggetti Activity, un oggetto Activity è fatto così:
+    {
+        ID:     Integer,
+        type:   String,
+        date:   String,
+        user:   Null | {
+            email:  String,
+            name:   String,
+            surname:String,
+        },
+        project:    Null | {
+            ID:             Integer,
+            name:           String,
+            description:    String,
+            color:          String,
+            creation_date:  String,
+        },
+        info: { /* Campi variabili o vuoto */ }
+    }
+
+Ogni Attività trasporta le informazioni sul suo tipo e sull'utente che lo ha eseguito ed in
+quale progetto, se l'utente o il progetto sono stati cancellati dal database, al posto dei
+loro dati verrà restituito NULL.
+Il campo Info trasposrta informazioin aggiuntive sull'attività, come i nuovi dati di un
+oggetto aggiornato, o i dati di un oggetto creato; queste informazioni variano a seconda
+del tipo di attività.
+Le attività possono essere dei seguenti tipi, per ogniuno di essi saranno specificati i 
+campi di Info :
+____TYPE________________INFO________
+    user_update         {
+                            ?name:      String,
+                            ?surname:   String
+                        }
+                        Contiene i dati che sono stati modificati nell'utente di Activity
+    project_create      {
+                            ID:             Integer
+                            name:           String,
+                            description:    String,
+                            creation_date:  String,
+                            color:          String
+                        }
+                        Contiene i dati del nuovo progetto
+    project_update      {
+                            ?name:          String
+                            ?description:   String
+                            ?color:         String
+                            ?add_user:      [ (1..n) NULL | {
+                                email:  String
+                                name:   String,
+                                surname:String
+                            } ],
+                            ?remove_user:      [ (1..n) NULL | {
+                                email:  String
+                                name:   String,
+                                surname:String
+                            } ],
+                            ?
+                        }
+                        Contiene i dati aggiornati nel progetto e la lista di utenti 
+                        aggiunti / rimossi
+    task_create         {
+                            ID:             Integer,
+                            name            String,
+                            description:    String,
+                            creation_date:  String
+                        }
+                        Contiene i dati del nuovo task
+    task_update         {
+                            ID:             Integer,
+                            name            String,
+                            description:    String,
+                            creation_date:  String
+                            update: {
+                                ?name:          String,
+                                ?description:   String
+                            }
+                        }
+                        Contiene i vecchi dati del task e un campo "update" continente i
+                        dati nuovi
+    task_delete         {
+                            ID:             Integer,
+                            name            String,
+                            description:    String,
+                            creation_date:  String
+                        }
+                        Contiene i vecchi dati del task eliminato
+    todo_create         {
+                            ID:             Integer,
+                            name            String,
+                            description:    String,
+                            creation_date:  String,
+                            todo: {
+                                ID:             Integer,
+                                name            String,
+                                description:    String,
+                                creation_date:  String,
+                                expiration_date:String,
+                                completed:      Integer,
+                                assigned_to:    [ (0..n) NULL | {
+                                    email:  String,
+                                    name:   String,
+                                    surname:String
+                                } ]
+                            }
+                        }
+                        Contiene i dati del task dentro cui è stato creato il nuovo todo, 
+                        e un campo "todo" contenente i dati del nuovo TODO
+    todo_update         {
+                            ID:             Integer,
+                            name            String,
+                            description:    String,
+                            creation_date:  String,
+                            todo: {
+                                ID:             Integer,
+                                name            String,
+                                description:    String,
+                                creation_date:  String,
+                                expiration_date:String,
+                                completed:      Integer,
+                                assigned_to:    [ (0..n) NULL | {
+                                    email:  String,
+                                    name:   String,
+                                    surname:String
+                                } ]
+                                update: {
+                                    ?name            String,
+                                    ?description:    String,
+                                    ?expiration_date:String,
+                                    ?completed:      Integer,
+                                    ?assign_user:    [ (0..n) NULL | {
+                                        email:  String,
+                                        name:   String,
+                                        surname:String
+                                    } ],
+                                    ?unassign_user:   [ (0..n) NULL | {
+                                        email:  String,
+                                        name:   String,
+                                        surname:String
+                                    } ],
+                                }
+                            }
+                        }
+                        Contiene i dati del task dentro cui è stato modificato il todo,
+                        tra di essi c'è il campo "todo" contenente i vecchi dati del todo,
+                        il campo "update" raccoglie i campi del todo che sono stati modificati
+                        e i dati degli utenti che sono stati assegnati / disassegnati
+    todo_delete         {
+                            ID:             Integer,
+                            name            String,
+                            description:    String,
+                            creation_date:  String,
+                            todo: {
+                                ID:             Integer,
+                                name            String,
+                                description:    String,
+                                creation_date:  String,
+                                expiration_date:String,
+                                completed:      Integer,
+                                assigned_to:    [ (0..n) NULL | {
+                                    email:  String,
+                                    name:   String,
+                                    surname:String
+                                } ]
+                            }
+                        }
+                        Contiene i dati del task da cui il todo è stato rimosso e i vecchi dati
+                        del todo.
+

@@ -1,0 +1,31 @@
+@import url(./utilities.css);
+
+body {
+  display: -ms-flexbox;
+  display: -webkit-box;
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  padding-top: 10px;
+  padding-bottom: 80px;
+  background-image:var(--dynamic-bg-color);
+  background-repeat:no-repeat;
+  background-attachment: fixed;
+}
+
+#aboutyou{
+  position: absolute;
+    top: 25%;
+}
+
+#profileContainer{
+    background-color: #EDEDED;
+    max-width: 600px;    
+}
+
+.divedit{
+  display: none;
+}
+.divshow{
+  display: block;
+}

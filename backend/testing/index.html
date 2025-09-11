@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <script>
+
+            let ws;
+
+            async function onSubmit(){
+                const url = document.getElementById('url').value;
+                const method = document.getElementById('method').value.toUpperCase();;
+                const body = document.getElementById('body').value;
+                const res = document.getElementById('res');
+
+                const headers = {};
+                headers.method = method;
+                headers.mode = "cors";
+                headers.credentials = "include";
+                headers.headers = {
+                        "Content-Type": "application/json",
+                    // 'Content-Type': 'application/x-www-form-urlencoded',
+                }
+                if ( method != "GET" && method != "HEAD" )
+                    headers.body = body;
+
+                r = await fetch(url, headers);
+                r = await r.json();
+
+                res.innerHTML = JSON.stringify(r);
+            }
+
+            async function onMsgSend(){
+                const url = new URL(document.getElementById('url').value);
+                const msg = document.getElementById('msg').value;
+                const res = document.getElementById('wsres');
+                const path = document.getElementById('path').value;
+                url.protocol = "ws:"
+                url.pathname = path;
+                url.hash = '';
+
+                if ( ! ws ) {
+                    console.log(url.href)
+                    ws = new WebSocket( url.href );
+                    ws.addEventListener("message", (msg) => res.innerHTML = msg.data  );
+                    ws.addEventListener("close", () => {res.innerHTML += " (SOCKET CLOSED) ", ws = null});
+                    ws.addEventListener("error", (err) => res.innerHTML = "ERROR\n" + err)
+                    ws.addEventListener("open", () => { res.innerHTML = "Connected" } )
+                }
+                else
+                    ws.send( msg );
+
+            }
+
+        </script>
+    </head>
+    <body>
+        <textarea rows="1" cols="200" name="url" id="url" placeholder="url"></textarea>
+        <br/>
+        <textarea rows="1" cols="20" name="method" id="method" placeholder="method"></textarea>
+        <br/>
+        <textarea rows="10" cols="200" name="body" id="body" placeholder="data"></textarea>
+        <br/>
+        <textarea rows="10" cols="200" name="res" id="res" placeholder="response"></textarea>
+        <br/>
+        <input type="submit" onclick="onSubmit()" >
+        <br/>
+        <textarea rows="1" cols="20" name="msg" id="msg" placeholder="msg"></textarea>
+        <textarea rows="1" cols="30" name="path" id="path" placeholder="path"></textarea>
+        <br/>
+        <textarea rows="10" cols="200" name="wsres" id="wsres" placeholder="wsresponse"></textarea>
+        <br/>
+        <input type="submit" value="SEND MSG" onclick="onMsgSend()" >
+        <input type="button" value="CLOSE WS" onclick="ws.close()" >
+    </body>
+</html>

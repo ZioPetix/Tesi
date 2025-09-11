@@ -1,0 +1,27 @@
+:root {
+  /*Variabile globale utilizzata per rendere lo sfondo dinamco rispetto al colore del progetto attualmente aperto*/
+  --dynamic-bg-color: linear-gradient(135deg, #E9A316, #E96816);
+
+  /*Colori e gradienti del tema*/
+  --container-white: #ededed;
+  --g-planit: linear-gradient(135deg, hsl(40, 83%, 50%), hsl(23, 83%, 50%));
+  --g-blue: linear-gradient(135deg, hsl(199, 98%, 52%), hsl(216, 98%, 52%));
+  --g-indigo: linear-gradient(135deg, hsl(248, 89%, 62%), hsl(231, 89%, 45%));
+  --g-purple: linear-gradient(135deg, hsl(259, 46%, 61%), hsl(242, 46%, 44%));
+  --g-pink: linear-gradient(135deg, hsl(329, 66%, 50%), hsl(312, 66%, 33%));
+  --g-red: linear-gradient(135deg, hsl(354, 70%, 54%), hsl(337, 70%, 37%));
+  --g-orange: linear-gradient(135deg, hsl(36, 100%, 61%), hsl(19, 100%, 44%));
+  --g-yellow: linear-gradient(135deg, hsl(50, 100%, 61%), hsl(33, 100%, 44%));
+  --g-green: linear-gradient(135deg, hsl(145, 63%, 47%), hsl(128, 63%, 30%));
+  --g-teal: linear-gradient(135deg, hsl(167, 67%, 47%), hsl(150, 67%, 30%));
+  --g-cyan: linear-gradient(135deg, hsl(187, 83%, 57%), hsl(170, 83%, 40%));
+}
+
+/*Modifiche alle classi Bootstrap dei form per garantire la trasparenza nel background dei floating labels*/
+.form-floating>.form-control:not(:placeholder-shown)~label::after {
+  background-color: transparent !important;
+}
+
+.form-label::after {
+  background-color: transparent !important;
+}

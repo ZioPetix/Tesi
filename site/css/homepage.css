@@ -1,0 +1,70 @@
+@import url(./utilities.css);
+
+html,body {
+  min-height: 100vh;
+  display: -ms-flexbox;
+  display: -webkit-box;
+  display: flex;
+  flex-direction: column;
+  -ms-flex-align: center;
+  -ms-flex-pack: center;
+  -webkit-box-align: center;
+  padding-top: 10px;
+  padding-bottom: 80px;
+  background-image:var(--dynamic-bg-color);
+  background-repeat:no-repeat;
+  background-attachment: fixed;
+  background-position:center;
+  background-size:100%;
+}
+#modalHeader{
+  background-image:var(--dynamic-bg-color);
+}
+
+.btn-square {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  opacity: 0.5;
+}
+.btn-square:focus,
+.btn-square:hover {
+  opacity: 1;
+}
+
+input.btn-check:checked + label.btn-square {
+  opacity: 1;
+}
+
+input.btn-check:not(:checked) + label.btn-square {
+  background-color: var(--btn-inactive-color);
+}
+
+.card:hover{
+  cursor:pointer;
+  transform: scale(1.10);
+}
+#card-container {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+#card-container .row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+#card-container .col {
+  margin-bottom: 30px;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 768px) {
+  #card-container .col-md-4 {
+    flex: 1 0 33.333%;
+  }
+}
+#card-container .card-body {
+  flex: 1;
+}
